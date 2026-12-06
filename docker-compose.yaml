@@ -1,23 +1,41 @@
+name: quizdeck
+
 x-logging: &logging
-  driver: json-file
+  driver: awslogs
   options:
-    max-size: "100m"
-    max-file: "3"
+    awslogs-region: ap-southeast-7
+    awslogs-group: /quizdeck/app
+    awslogs-create-group: "true"
+    tag: "{{.Name}}"
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  logging: *logging
 
 services:
   backend:
-    build: ./Backend
-    image: quizdeck-backend
-    restart: unless-stopped
-    env_file: ./Backend/.env.production
+    <<: *hardening
+    image: ${DOCKERHUB_USER}/quizdeck:backend-${IMAGE_TAG}
+    env_file: ./backend.env
+    volumes:
+      - ./certs:/app/certs:ro
     ports:
       - "127.0.0.1:4000:3000"
-    logging: *logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/me').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   frontend:
-    build: ./Frontend
-    image: quizdeck-frontend
-    restart: unless-stopped
+    <<: *hardening
+    image: ${DOCKERHUB_USER}/quizdeck:frontend-${IMAGE_TAG}
     ports:
       - "127.0.0.1:3000:3000"
-    logging: *logging
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
