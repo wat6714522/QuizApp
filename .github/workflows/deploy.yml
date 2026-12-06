@@ -99,7 +99,7 @@ jobs:
         env:
           INSTANCE: ${{ vars.EC2_INSTANCE_ID }}
         run: |
-          COMPOSE_B64=$(base64 -w0 deploy/docker-compose.prod.yml)
+          COMPOSE_B64=$(base64 -w0 deploy/docker-compose.yml)
           PARAMS=$(jq -cn --arg c "sudo -iu deploy /opt/quizdeck/deploy.sh $TAG $COMPOSE_B64" '{commands:[$c]}')
           CMD_ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE" \
